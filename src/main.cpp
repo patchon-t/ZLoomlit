@@ -8,9 +8,12 @@
 
 #include <QApplication>
 #include <QCursor>
+#include <QDir>
 #include <QGuiApplication>
+#include <QLockFile>
 #include <QPointer>
 #include <QScreen>
+#include <QStandardPaths>
 
 #include <X11/X.h>
 #include <X11/keysym.h>
@@ -118,6 +121,17 @@ int main(int argc, char *argv[])
     QApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("ZLoomlit"));
     app.setQuitOnLastWindowClosed(false); // live in the tray
+
+    QString runtimeDir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
+    if (runtimeDir.isEmpty()) {
+        runtimeDir = QDir::tempPath();
+    }
+    QLockFile instanceLock(QDir(runtimeDir).filePath(QStringLiteral("zloomlit.lock")));
+    instanceLock.setStaleLockTime(0);
+    if (!instanceLock.tryLock(100)) {
+        qWarning("ZLoomlit is already running.");
+        return 0;
+    }
 
     TrayController tray;
     PortalBackend portal;

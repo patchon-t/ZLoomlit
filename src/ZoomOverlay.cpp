@@ -11,15 +11,29 @@
 #include <cmath>
 
 ZoomOverlay::ZoomOverlay(const QPixmap &snapshot, bool startInDrawMode, QWidget *parent)
-    : QWidget(parent, Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::Tool)
+    : QWidget(parent, Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::BypassWindowManagerHint)
     , m_snapshot(snapshot)
     , m_scale(startInDrawMode ? 1.0 : 2.0)
     , m_drawMode(startInDrawMode)
 {
     setAttribute(Qt::WA_DeleteOnClose);
+    setFocusPolicy(Qt::StrongFocus);
     setMouseTracking(true);
     m_focus = mapFromGlobal(QCursor::pos());
     updateCursor();
+}
+
+void ZoomOverlay::showEvent(QShowEvent *event)
+{
+    QWidget::showEvent(event);
+    grabKeyboard();
+    setFocus(Qt::ActiveWindowFocusReason);
+}
+
+void ZoomOverlay::hideEvent(QHideEvent *event)
+{
+    releaseKeyboard();
+    QWidget::hideEvent(event);
 }
 
 QRectF ZoomOverlay::currentVisibleRect() const
