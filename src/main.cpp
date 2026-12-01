@@ -1,4 +1,8 @@
 #include "HotkeyListener.h"
+#include "LiveZoomOverlay.h"
+#include "PortalBackend.h"
+#include "ScreenRecorder.h"
+#include "SnipOverlay.h"
 #include "TrayController.h"
 #include "ZoomOverlay.h"
 
@@ -8,35 +12,105 @@
 #include <QPointer>
 #include <QScreen>
 
-#include <X11/keysym.h>
 #include <X11/X.h>
+#include <X11/keysym.h>
+
+#include <functional>
 
 static QPointer<ZoomOverlay> g_overlay;
+static QPointer<SnipOverlay> g_snipOverlay;
+static QPointer<LiveZoomOverlay> g_liveZoom;
 
-// Freeze the screen under the cursor and open a zoom overlay on it.
-static void startStaticZoom()
+static QScreen *targetScreen()
 {
-    if (g_overlay) {
-        return; // already active
-    }
     QScreen *screen = QGuiApplication::screenAt(QCursor::pos());
-    if (!screen) {
-        screen = QGuiApplication::primaryScreen();
-    }
+    return screen ? screen : QGuiApplication::primaryScreen();
+}
 
-    // Works on X11. On Wayland, Qt cannot read other windows' pixels; that
-    // needs the xdg-desktop-portal ScreenCast path (not implemented yet).
-    const QPixmap snapshot = screen->grabWindow(0);
-    if (snapshot.isNull()) {
+static void captureScreen(PortalBackend &portal, std::function<void(const QPixmap &, QScreen *)> done)
+{
+    QScreen *screen = targetScreen();
+    if (!screen) {
         return;
     }
+    if (PortalBackend::isWaylandSession() && portal.isAvailable()) {
+        portal.requestScreenshot([screen, done = std::move(done)](const QPixmap &snap) {
+            if (!snap.isNull()) {
+                done(snap, screen);
+            }
+        });
+        return;
+    }
+    const QPixmap snap = screen->grabWindow(0);
+    if (!snap.isNull()) {
+        done(snap, screen);
+    }
+}
 
-    auto *overlay = new ZoomOverlay(snapshot);
-    overlay->setGeometry(screen->geometry());
-    g_overlay = overlay;
-    overlay->show();
-    overlay->activateWindow();
-    overlay->raise();
+static void startZoomOrDraw(PortalBackend &portal, bool drawMode)
+{
+    if (g_overlay || g_snipOverlay) {
+        return;
+    }
+    captureScreen(portal, [drawMode](const QPixmap &snapshot, QScreen *screen) {
+        if (g_overlay || g_snipOverlay) {
+            return;
+        }
+        auto *overlay = new ZoomOverlay(snapshot, drawMode);
+        overlay->setGeometry(screen->geometry());
+        g_overlay = overlay;
+        overlay->show();
+        overlay->activateWindow();
+        overlay->raise();
+    });
+}
+
+static void startSnip(PortalBackend &portal, TrayController &tray)
+{
+    if (g_overlay || g_snipOverlay) {
+        return;
+    }
+    captureScreen(portal, [&tray](const QPixmap &snapshot, QScreen *screen) {
+        if (g_overlay || g_snipOverlay) {
+            return;
+        }
+        auto *snip = new SnipOverlay(snapshot);
+        snip->setGeometry(screen->geometry());
+        g_snipOverlay = snip;
+        QObject::connect(snip, &SnipOverlay::snippedToClipboard, &tray, [&tray]() {
+            tray.showMessage(QStringLiteral("ZLoomlit"), QObject::tr("Snip copied to clipboard."));
+        });
+        QObject::connect(snip, &SnipOverlay::snippedToFile, &tray, [&tray](const QString &path) {
+            tray.showMessage(QStringLiteral("ZLoomlit"), QObject::tr("Saved snip to %1").arg(path));
+        });
+        snip->show();
+        snip->activateWindow();
+        snip->raise();
+    });
+}
+
+static void toggleLiveZoom()
+{
+    if (g_liveZoom) {
+        g_liveZoom->close();
+        return;
+    }
+    auto *live = new LiveZoomOverlay();
+    g_liveZoom = live;
+    live->show();
+}
+
+static void toggleRecording(ScreenRecorder &recorder, TrayController &tray)
+{
+    if (recorder.isRecording()) {
+        recorder.stopRecording();
+        return;
+    }
+    QScreen *screen = targetScreen();
+    if (!screen) {
+        return;
+    }
+    recorder.startRecording(screen->geometry());
 }
 
 int main(int argc, char *argv[])
@@ -46,20 +120,65 @@ int main(int argc, char *argv[])
     app.setQuitOnLastWindowClosed(false); // live in the tray
 
     TrayController tray;
-    QObject::connect(&tray, &TrayController::staticZoomRequested, &app, &startStaticZoom);
+    PortalBackend portal;
+    ScreenRecorder recorder;
+
+    QObject::connect(&recorder, &ScreenRecorder::recordingStarted, &tray, [&tray](const QString &path) {
+        tray.setRecording(true);
+        tray.showMessage(QStringLiteral("ZLoomlit"), QObject::tr("Recording to %1").arg(path));
+    });
+    QObject::connect(&recorder, &ScreenRecorder::recordingStopped, &tray, [&tray](const QString &path) {
+        tray.setRecording(false);
+        tray.showMessage(QStringLiteral("ZLoomlit"), QObject::tr("Recording saved: %1").arg(path));
+    });
+    QObject::connect(&recorder, &ScreenRecorder::recordingError, &tray, [&tray](const QString &msg) {
+        tray.setRecording(false);
+        tray.showMessage(QStringLiteral("ZLoomlit"), msg);
+    });
+
+    auto dispatch = [&](const QString &name) {
+        if (name == QLatin1String("static-zoom")) {
+            startZoomOrDraw(portal, false);
+        } else if (name == QLatin1String("draw")) {
+            startZoomOrDraw(portal, true);
+        } else if (name == QLatin1String("snip")) {
+            startSnip(portal, tray);
+        } else if (name == QLatin1String("live-zoom")) {
+            toggleLiveZoom();
+        } else if (name == QLatin1String("record")) {
+            toggleRecording(recorder, tray);
+        }
+    };
+
+    QObject::connect(&tray, &TrayController::staticZoomRequested, &app, [&]() { dispatch(QStringLiteral("static-zoom")); });
+    QObject::connect(&tray, &TrayController::drawRequested, &app, [&]() { dispatch(QStringLiteral("draw")); });
+    QObject::connect(&tray, &TrayController::snipRequested, &app, [&]() { dispatch(QStringLiteral("snip")); });
+    QObject::connect(&tray, &TrayController::liveZoomRequested, &app, [&]() { dispatch(QStringLiteral("live-zoom")); });
+    QObject::connect(&tray, &TrayController::recordToggleRequested, &app, [&]() { dispatch(QStringLiteral("record")); });
     QObject::connect(&tray, &TrayController::quitRequested, &app, &QApplication::quit);
     tray.show();
 
     HotkeyListener hotkeys;
-    hotkeys.registerBinding({QStringLiteral("static-zoom"), XK_1, ControlMask});
-    if (!hotkeys.start()) {
-        qWarning("ZLoomlit: could not open X display; hotkeys disabled.");
-    }
-    QObject::connect(&hotkeys, &HotkeyListener::triggered, &app, [](const QString &name) {
-        if (name == QLatin1String("static-zoom")) {
-            startStaticZoom();
+    if (PortalBackend::isWaylandSession() && portal.isAvailable()) {
+        portal.startGlobalShortcuts({
+            {QStringLiteral("static-zoom"), QObject::tr("Static zoom"), QStringLiteral("CTRL+1")},
+            {QStringLiteral("draw"), QObject::tr("Draw annotations"), QStringLiteral("CTRL+2")},
+            {QStringLiteral("snip"), QObject::tr("Snip screen"), QStringLiteral("CTRL+3")},
+            {QStringLiteral("live-zoom"), QObject::tr("Live zoom"), QStringLiteral("CTRL+4")},
+            {QStringLiteral("record"), QObject::tr("Toggle screen recording"), QStringLiteral("CTRL+5")},
+        });
+        QObject::connect(&portal, &PortalBackend::shortcutTriggered, &app, dispatch);
+    } else {
+        hotkeys.registerBinding({QStringLiteral("static-zoom"), XK_1, ControlMask});
+        hotkeys.registerBinding({QStringLiteral("draw"), XK_2, ControlMask});
+        hotkeys.registerBinding({QStringLiteral("snip"), XK_3, ControlMask});
+        hotkeys.registerBinding({QStringLiteral("live-zoom"), XK_4, ControlMask});
+        hotkeys.registerBinding({QStringLiteral("record"), XK_5, ControlMask});
+        if (!hotkeys.start()) {
+            qWarning("ZLoomlit: could not open X display; hotkeys disabled.");
         }
-    });
+        QObject::connect(&hotkeys, &HotkeyListener::triggered, &app, dispatch);
+    }
 
     return app.exec();
 }
