@@ -62,7 +62,7 @@ static void startZoomOrDraw(PortalBackend &portal, bool drawMode)
         auto *overlay = new ZoomOverlay(snapshot, drawMode);
         overlay->setGeometry(screen->geometry());
         g_overlay = overlay;
-        overlay->show();
+        overlay->showFullScreen();
         overlay->activateWindow();
         overlay->raise();
     });
@@ -86,7 +86,7 @@ static void startSnip(PortalBackend &portal, TrayController &tray)
         QObject::connect(snip, &SnipOverlay::snippedToFile, &tray, [&tray](const QString &path) {
             tray.showMessage(QStringLiteral("ZLoomlit"), QObject::tr("Saved snip to %1").arg(path));
         });
-        snip->show();
+        snip->showFullScreen();
         snip->activateWindow();
         snip->raise();
     });

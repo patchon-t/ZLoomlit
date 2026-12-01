@@ -15,7 +15,7 @@
 #include <cmath>
 
 SnipOverlay::SnipOverlay(const QPixmap &snapshot, QWidget *parent)
-    : QWidget(parent, Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::BypassWindowManagerHint)
+    : QWidget(parent, Qt::FramelessWindowHint)
     , m_snapshot(snapshot)
 {
     setAttribute(Qt::WA_DeleteOnClose);
