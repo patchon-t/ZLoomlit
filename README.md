@@ -7,11 +7,12 @@ Port of [microsoft/ZoomitForMac](https://github.com/microsoft/ZoomitForMac) (MIT
 
 - [x] Tray icon and menu
 - [x] Static zoom (Ctrl+1) on X11: frozen screenshot, zoom with wheel or Up/Down, pan with mouse, exit with Esc or right click
+- [x] Static zoom (Ctrl+1) on Wayland via xdg-desktop-portal (GlobalShortcuts + Screenshot)
 - [ ] Draw / typing annotations
 - [ ] Live zoom
 - [ ] Snip to clipboard / file
 - [ ] Screen recording
-- [ ] Wayland (xdg-desktop-portal ScreenCast + GlobalShortcuts)
+- [ ] Live zoom on Wayland (xdg-desktop-portal ScreenCast + PipeWire)
 
 ## Build
 
@@ -30,7 +31,22 @@ Run tests:
 ctest --test-dir build --output-on-failure
 ```
 
+## Wayland
+
+On Wayland, ZLoomlit uses xdg-desktop-portal: `GlobalShortcuts` for Ctrl+1 and
+`Screenshot` for the frozen image. The portal backend for your desktop must be
+running (KDE: `xdg-desktop-portal-kde`). The first Ctrl+1 may prompt you to
+confirm the shortcut.
+
+Wayland smoke test (headless Weston plus a mock portal, no real desktop needed):
+
+```sh
+sudo apt install weston python3-dbus python3-gi imagemagick
+sh tests/wayland/run_smoke.sh
+```
+
+Set `ZLOOMLIT_DUMP_OVERLAY=/path/out.png` to save what the overlay paints.
+
 ## Notes
 
-Global hotkeys and screen capture use X11 APIs, so run in an X11 session.
-On Plasma Wayland, log in to "Plasma (X11)" for now.
+X11 is used when no Wayland session is detected.
