@@ -11,7 +11,7 @@
 #include <cmath>
 
 ZoomOverlay::ZoomOverlay(const QPixmap &snapshot, bool startInDrawMode, QWidget *parent)
-    : QWidget(parent, Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::BypassWindowManagerHint)
+    : QWidget(parent, Qt::FramelessWindowHint)
     , m_snapshot(snapshot)
     , m_scale(startInDrawMode ? 1.0 : 2.0)
     , m_drawMode(startInDrawMode)
