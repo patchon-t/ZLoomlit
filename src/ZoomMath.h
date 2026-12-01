@@ -20,4 +20,17 @@ double stepScale(double scale, bool zoomIn);
 // centered on `focus` and clamped so it never leaves the image.
 QRectF visibleRect(const QSizeF &source, double scale, const QPointF &focus);
 
+// Map a point in widget coordinates to snapshot coordinates.
+QPointF focusToSnapshot(const QPointF &widgetFocus, const QSizeF &widgetSize, const QSizeF &snapSize);
+
+// Map a point in widget coordinates to snapshot coordinates given the currently visible rect.
+QPointF widgetToSnapshot(const QPointF &widgetPos, const QSizeF &widgetSize, const QRectF &visibleSnapRect);
+
+// Compute a floating magnifier lens rect inside `screenBounds` that avoids overlapping
+// the captured source region around `cursor`.
+QRectF lensRect(const QRectF &screenBounds, const QPointF &cursor, const QSizeF &lensSize, double scale);
+
+// Normalize and clamp a drag-selection rectangle to `bounds`.
+QRectF normalizedSelection(const QPointF &a, const QPointF &b, const QSizeF &bounds);
+
 } // namespace ZoomMath
