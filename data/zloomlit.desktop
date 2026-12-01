@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=ZLoomlit
+Comment=Screen zoom, annotation, snip, and recording utility
+Exec=zloomlit
+Icon=zoom-in
+Terminal=false
+Categories=Utility;Graphics;
+StartupNotify=false

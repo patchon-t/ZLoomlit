@@ -15,12 +15,26 @@
 #include <cmath>
 
 SnipOverlay::SnipOverlay(const QPixmap &snapshot, QWidget *parent)
-    : QWidget(parent, Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::Tool)
+    : QWidget(parent, Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::BypassWindowManagerHint)
     , m_snapshot(snapshot)
 {
     setAttribute(Qt::WA_DeleteOnClose);
+    setFocusPolicy(Qt::StrongFocus);
     setMouseTracking(true);
     setCursor(Qt::CrossCursor);
+}
+
+void SnipOverlay::showEvent(QShowEvent *event)
+{
+    QWidget::showEvent(event);
+    grabKeyboard();
+    setFocus(Qt::ActiveWindowFocusReason);
+}
+
+void SnipOverlay::hideEvent(QHideEvent *event)
+{
+    releaseKeyboard();
+    QWidget::hideEvent(event);
 }
 
 QRectF SnipOverlay::currentSelection() const

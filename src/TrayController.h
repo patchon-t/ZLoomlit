@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QObject>
+#include <QString>
 
 class QAction;
 class QSystemTrayIcon;
@@ -15,6 +16,11 @@ public:
     void setRecording(bool recording);
     void showMessage(const QString &title, const QString &body);
 
+    static QString autostartFilePath();
+    static bool isAutostartEnabled();
+    static bool setAutostartEnabled(bool enabled, const QString &execPath);
+    static QString buildDesktopEntry(const QString &execPath);
+
 signals:
     void staticZoomRequested();
     void drawRequested();
@@ -26,4 +32,5 @@ signals:
 private:
     QSystemTrayIcon *m_tray = nullptr;
     QAction *m_recordAction = nullptr;
+    QAction *m_autostartAction = nullptr;
 };

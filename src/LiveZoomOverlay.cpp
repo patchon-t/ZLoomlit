@@ -11,7 +11,7 @@
 
 LiveZoomOverlay::LiveZoomOverlay(QWidget *parent)
     : QWidget(parent,
-              Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::Tool
+              Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::BypassWindowManagerHint
                   | Qt::WindowTransparentForInput | Qt::WindowDoesNotAcceptFocus)
 {
     setAttribute(Qt::WA_DeleteOnClose);
