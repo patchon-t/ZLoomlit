@@ -16,6 +16,8 @@ add_library(zloomlit_core STATIC
     src/PortalRequest.cpp
     src/PortalShortcuts.cpp
     src/Capture.cpp
+    src/Canvas.cpp
+    src/DrawOverlay.cpp
     src/TrayController.cpp
 )
 target_include_directories(zloomlit_core PUBLIC src)
@@ -28,3 +30,7 @@ enable_testing()
 add_executable(zloomlit_tests tests/ZoomMathTest.cpp)
 target_link_libraries(zloomlit_tests PRIVATE zloomlit_core)
 add_test(NAME zoommath COMMAND zloomlit_tests)
+
+add_executable(zloomlit_canvas_tests tests/CanvasTest.cpp)
+target_link_libraries(zloomlit_canvas_tests PRIVATE zloomlit_core)
+add_test(NAME canvas COMMAND zloomlit_canvas_tests)

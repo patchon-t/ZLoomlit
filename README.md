@@ -8,7 +8,8 @@ Port of [microsoft/ZoomitForMac](https://github.com/microsoft/ZoomitForMac) (MIT
 - [x] Tray icon and menu
 - [x] Static zoom (Ctrl+1) on X11: frozen screenshot, zoom with wheel or Up/Down, pan with mouse, exit with Esc or right click
 - [x] Static zoom (Ctrl+1) on Wayland via xdg-desktop-portal (GlobalShortcuts + Screenshot)
-- [ ] Draw / typing annotations
+- [x] Draw on screen (Ctrl+2): pen, line (Shift), rectangle (Ctrl), ellipse (Tab), colors, undo, clear, width
+- [ ] Typing annotations
 - [ ] Live zoom
 - [ ] Snip to clipboard / file
 - [ ] Screen recording

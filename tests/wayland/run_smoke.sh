@@ -28,6 +28,9 @@ dbus-run-session -- sh -c "
   dbus-send --session --type=method_call --dest=org.freedesktop.portal.Desktop \
     /org/freedesktop/portal/desktop org.zloomlit.Test.Trigger string:static-zoom
   sleep 3
+  dbus-send --session --type=method_call --dest=org.freedesktop.portal.Desktop \
+    /org/freedesktop/portal/desktop org.zloomlit.Test.Trigger string:draw
+  sleep 3
   if kill -0 \$APP 2>/dev/null; then echo 'APP_ALIVE'; else echo 'APP_DEAD'; fi
   kill \$APP 2>/dev/null || true
 "
