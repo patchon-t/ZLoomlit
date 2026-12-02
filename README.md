@@ -30,6 +30,22 @@ Run tests:
 ctest --test-dir build --output-on-failure
 ```
 
+## Wayland
+
+On Wayland, ZLoomlit uses xdg-desktop-portal: `GlobalShortcuts` for Ctrl+1 and
+`Screenshot` for the frozen image. The portal backend for your desktop must be
+running (KDE: `xdg-desktop-portal-kde`). The first Ctrl+1 may prompt you to
+confirm the shortcut.
+
+Wayland smoke test (headless Weston plus a mock portal, no real desktop needed):
+
+```sh
+sudo apt install weston python3-dbus python3-gi imagemagick
+sh tests/wayland/run_smoke.sh
+```
+
+Set `ZLOOMLIT_DUMP_OVERLAY=/path/out.png` to save what the overlay paints.
+
 ## Notes
 
 - On X11 sessions, global hotkeys use `XGrabKey` and screen capture uses `QScreen::grabWindow`.

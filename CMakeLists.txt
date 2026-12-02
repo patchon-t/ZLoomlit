@@ -13,10 +13,12 @@ find_package(X11 REQUIRED)
 add_library(zloomlit_core STATIC
     src/AnnotationModel.cpp
     src/HotkeyListener.cpp
-    src/LiveZoomOverlay.cpp
-    src/PortalBackend.cpp
-    src/ScreenRecorder.cpp
-    src/SnipOverlay.cpp
+    src/Platform.cpp
+    src/PortalRequest.cpp
+    src/PortalShortcuts.cpp
+    src/Capture.cpp
+    src/Canvas.cpp
+    src/DrawOverlay.cpp
     src/TrayController.cpp
     src/ZoomMath.cpp
     src/ZoomOverlay.cpp
@@ -39,10 +41,6 @@ add_executable(zloomlit_tests tests/ZoomMathTest.cpp)
 target_link_libraries(zloomlit_tests PRIVATE zloomlit_core)
 add_test(NAME zoommath COMMAND zloomlit_tests)
 
-add_executable(zloomlit_annotation_tests tests/AnnotationTest.cpp)
-target_link_libraries(zloomlit_annotation_tests PRIVATE zloomlit_core)
-add_test(NAME annotation COMMAND zloomlit_annotation_tests)
-
-add_executable(zloomlit_features_tests tests/FeaturesTest.cpp)
-target_link_libraries(zloomlit_features_tests PRIVATE zloomlit_core)
-add_test(NAME features COMMAND zloomlit_features_tests)
+add_executable(zloomlit_canvas_tests tests/CanvasTest.cpp)
+target_link_libraries(zloomlit_canvas_tests PRIVATE zloomlit_core)
+add_test(NAME canvas COMMAND zloomlit_canvas_tests)
