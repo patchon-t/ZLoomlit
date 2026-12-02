@@ -74,14 +74,13 @@ bool PortalShortcuts::available() const
     return reply.isValid();
 }
 
-void PortalShortcuts::bind(const QString &id, const QString &description,
-                           const QString &preferredTrigger)
+void PortalShortcuts::bind(const QList<Spec> &specs)
 {
     const QString token = PortalRequest::newToken();
     auto *createReq = new PortalRequest(token, this);
 
     connect(createReq, &PortalRequest::response, this,
-            [this, id, description, preferredTrigger](uint code, const QVariantMap &results) {
+            [this, specs](uint code, const QVariantMap &results) {
                 if (code != 0) {
                     emit bindFailed(QStringLiteral("CreateSession failed (code %1)").arg(code));
                     return;
@@ -97,6 +96,15 @@ void PortalShortcuts::bind(const QString &id, const QString &description,
                     return;
                 }
 
+                PortalShortcutList list;
+                for (const Spec &spec : specs) {
+                    PortalShortcut shortcut;
+                    shortcut.id = spec.id;
+                    shortcut.properties.insert(QStringLiteral("description"), spec.description);
+                    shortcut.properties.insert(QStringLiteral("preferred_trigger"), spec.trigger);
+                    list.append(shortcut);
+                }
+
                 const QString bindToken = PortalRequest::newToken();
                 auto *bindReq = new PortalRequest(bindToken, this);
                 connect(bindReq, &PortalRequest::response, this,
@@ -107,14 +115,9 @@ void PortalShortcuts::bind(const QString &id, const QString &description,
                             }
                         });
 
-                PortalShortcut shortcut;
-                shortcut.id = id;
-                shortcut.properties.insert(QStringLiteral("description"), description);
-                shortcut.properties.insert(QStringLiteral("preferred_trigger"), preferredTrigger);
-
                 QDBusMessage msg = call(QStringLiteral("BindShortcuts"));
                 msg << QVariant::fromValue(QDBusObjectPath(m_sessionHandle))
-                    << QVariant::fromValue(PortalShortcutList{shortcut})
+                    << QVariant::fromValue(list)
                     << QStringLiteral("")
                     << QVariant::fromValue(QVariantMap{{QStringLiteral("handle_token"), bindToken}});
                 QDBusConnection::sessionBus().send(msg);
